@@ -37,9 +37,20 @@ async function openPopup(t, height, tabCount = 5, options = {}) {
     };
     window.commands = [];
     window.snapshotCount = 0;
+    window.storageValues = { tabsExpanded: options.tabsExpanded };
+    window.storageWrites = [];
     window.close = () => { window.popupClosed = true; };
     window.chrome = {
       windows: { getCurrent: async () => ({ id: 1 }) },
+      storage: {
+        local: {
+          get: async (key) => ({ [key]: window.storageValues[key] }),
+          set: async (values) => {
+            Object.assign(window.storageValues, values);
+            window.storageWrites.push(values);
+          },
+        },
+      },
       runtime: {
         connect: () => ({ postMessage() {}, onDisconnect: { addListener() {} } }),
         sendMessage: async (message) => {
@@ -156,6 +167,16 @@ test("collapsing the tab list shrinks the popup and preserves scroll", async (t)
   assert.equal((await layout(page)).player.top, initial.player.top);
 });
 
+test("tab list collapsed state is restored and saved", async (t) => {
+  const page = await openPopup(t, 580, 5, { tabsExpanded: false });
+  const toggle = page.getByRole("button", { name: "Your tabs" });
+  assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+  assert.equal(await page.locator("#tab-list").isVisible(), false);
+  await toggle.click();
+  assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+  assert.deepEqual(await page.evaluate(() => window.storageWrites), [{ tabsExpanded: true }]);
+});
+
 test("collapsed popup grows for settings without clipping the player", async (t) => {
   const page = await openPopup(t, 260);
   await page.getByRole("button", { name: "Your tabs" }).click();
@@ -258,6 +279,22 @@ test("tab controls use accessible icons and a full-width volume row", async (t) 
   ]);
 });
 
+test("every icon button has a tooltip", async (t) => {
+  const page = await openPopup(t, 580);
+  const iconButtons = page.locator("button:has(svg)");
+  const count = await iconButtons.count();
+  assert.ok(count > 0);
+  for (let index = 0; index < count; index++) {
+    const title = await iconButtons.nth(index).getAttribute("title");
+    assert.ok(title?.trim(), `Icon button ${index} should have a tooltip`);
+  }
+  assert.equal(await page.locator("#tabs-toggle").getAttribute("title"), "Your tabs");
+  assert.equal(await page.locator("#player-tab .mute").getAttribute("title"), "Mute");
+  assert.equal(await page.locator("#player-tab .pin").getAttribute("title"), "Pin");
+  assert.equal(await page.locator("#player-tab .capture").getAttribute("title"), "Stop managing");
+  assert.equal(await page.locator('#tabs .tab[data-tab-id="3"] .capture').getAttribute("title"), "Enable audio");
+});
+
 test("audio management icon starts and stops capture with clear states", async (t) => {
   const page = await openPopup(t, 580);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -291,7 +328,7 @@ test("audio management icon starts and stops capture with clear states", async (
   ]);
   const otherCapture = page.getByRole("button", { name: "Switch to Tab 3 and reopen Focus Duck to enable audio" });
   assert.equal(await otherCapture.isEnabled(), true);
-  assert.equal(await otherCapture.getAttribute("title"), "Switch to this tab, then reopen Focus Duck to enable audio.");
+  assert.equal(await otherCapture.getAttribute("title"), "Enable audio");
 });
 
 test("opening the popup automatically manages an eligible current tab once", async (t) => {
@@ -362,6 +399,18 @@ test("tab cards animate on hover and clicking their content switches tabs", asyn
   assert.deepEqual((await page.evaluate(() => window.commands)).map(({ action, tabId }) => ({ action, tabId })), [
     { action: "focus", tabId: 2 },
   ]);
+});
+
+test("periodic refresh preserves tab cards and their hover state", async (t) => {
+  const page = await openPopup(t, 580);
+  const card = page.locator('#tabs .tab[data-tab-id="2"]');
+  await card.evaluate((element) => { window.cardBeforeRefresh = element; });
+  const snapshots = await page.evaluate(() => window.snapshotCount);
+  const title = await card.locator("h3").boundingBox();
+  await page.mouse.move(title.x + 5, title.y + title.height / 2);
+  await page.waitForFunction((count) => window.snapshotCount > count, snapshots);
+  assert.equal(await card.evaluate((element) => element === window.cardBeforeRefresh), true);
+  assert.equal(await card.evaluate((element) => element.matches(":hover")), true);
 });
 
 test("tab navigation supports the keyboard without intercepting volume controls", async (t) => {

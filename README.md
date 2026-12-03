@@ -22,7 +22,8 @@ Capture controls use the active tab in the last active browser window, independe
 of OS-window focus, so opening the extension popup does not disable **Enable audio**.
 The player at the bottom shows the pinned tab, or the focused tab when nothing is
 pinned. Other tabs remain in the collapsible, scrollable list; select a tab's
-card to switch to it. Collapsing the list makes the popup more compact.
+card to switch to it. The list's expanded/collapsed state is saved locally, and
+collapsing it makes the popup more compact.
 
 ## Behavior
 

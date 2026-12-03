@@ -2,6 +2,9 @@ const $ = (selector) => document.querySelector(selector);
 let state;
 let busy = false;
 let collapsedTabsScrollTop = 0;
+let tabsExpanded = true;
+let storageError = null;
+let renderedState = null;
 
 function showError(message) {
   $("#error").textContent = message || "";
@@ -32,6 +35,10 @@ async function command(action, payload) {
 }
 
 function render() {
+  showError(state.error || storageError);
+  const nextRenderedState = JSON.stringify(state);
+  if (nextRenderedState === renderedState) return;
+
   const active = document.activeElement;
   const activeTabId = active?.closest(".tab")?.dataset.tabId;
   const activeControl = activeTabId ? active.className : null;
@@ -47,7 +54,6 @@ function render() {
   $("#empty").hidden = otherTabCount > 0;
   $("#empty").textContent = state.tabs.length ? "No other tabs." : "No tabs available.";
   $("#player-empty").hidden = state.tabs.some((tab) => tab.tabId === playerTabId);
-  showError(state.error);
 
   const fragment = document.createDocumentFragment();
   const playerFragment = document.createDocumentFragment();
@@ -113,9 +119,8 @@ function render() {
     const pin = row.querySelector(".pin");
     pin.disabled = !managed;
     pin.setAttribute("aria-pressed", String(pinned));
-    pin.title = managed ? "A pinned tab keeps ducking priority even when it is not focused."
-      : "Enable audio on this tab to pin it.";
     pin.setAttribute("aria-label", `${pinned ? "Unpin" : "Pin"} ${tab.title}`);
+    pin.title = pinned ? "Unpin" : "Pin";
     pin.addEventListener("click", () => command("pin", { tabId: tab.tabId, pinned: !pinned }));
     const capture = row.querySelector(".capture");
     capture.toggleAttribute("data-managed", Boolean(managed));
@@ -127,9 +132,7 @@ function render() {
     capture.querySelector(".capture-start").toggleAttribute("hidden", Boolean(managed));
     capture.querySelector(".capture-stop").toggleAttribute("hidden", !managed);
     capture.disabled = !managed && (!tab.capturable || muted);
-    capture.title = !managed && !tab.capturable ? "Chrome restricts capture on this tab."
-      : !managed && muted ? "Unmute this tab before enabling audio."
-        : switchTab ? "Switch to this tab, then reopen Focus Duck to enable audio." : captureAction;
+    capture.title = captureAction;
     capture.addEventListener("click", async () => {
       if (switchTab) {
         if (await command("focus", { tabId: tab.tabId })) window.close();
@@ -148,6 +151,7 @@ function render() {
     );
     replacement?.focus({ preventScroll: true });
   }
+  renderedState = nextRenderedState;
 }
 
 function updateSettings() {
@@ -170,12 +174,24 @@ $("#settings-toggle").addEventListener("click", () => {
   $("#settings-toggle").setAttribute("aria-expanded", String(!expanded));
   $("#settings").hidden = expanded;
 });
-$("#tabs-toggle").addEventListener("click", () => {
-  const expanded = $("#tabs-toggle").getAttribute("aria-expanded") === "true";
-  if (expanded) collapsedTabsScrollTop = $("#tabs").scrollTop;
-  $("#tabs-toggle").setAttribute("aria-expanded", String(!expanded));
-  $("#tab-list").hidden = expanded;
-  if (!expanded) $("#tabs").scrollTop = collapsedTabsScrollTop;
+function setTabsExpanded(expanded) {
+  tabsExpanded = expanded;
+  $("#tabs-toggle").setAttribute("aria-expanded", String(expanded));
+  $("#tab-list").hidden = !expanded;
+  if (expanded) $("#tabs").scrollTop = collapsedTabsScrollTop;
+}
+
+$("#tabs-toggle").addEventListener("click", async () => {
+  if (tabsExpanded) collapsedTabsScrollTop = $("#tabs").scrollTop;
+  setTabsExpanded(!tabsExpanded);
+  try {
+    await chrome.storage.local.set({ tabsExpanded });
+    storageError = null;
+    showError(state?.error || storageError);
+  } catch (error) {
+    storageError = error.message;
+    showError(state?.error || storageError);
+  }
 });
 for (const selector of ["#enabled", "#duck-level", "#attack", "#release"]) {
   $(selector).addEventListener("change", updateSettings);
@@ -209,7 +225,18 @@ async function trackPopupFocus() {
   publishFocus();
 }
 
+async function loadTabsListPreference() {
+  try {
+    const stored = await chrome.storage.local.get("tabsExpanded");
+    if (typeof stored.tabsExpanded === "boolean") tabsExpanded = stored.tabsExpanded;
+  } catch (error) {
+    storageError = error.message;
+  }
+  setTabsExpanded(tabsExpanded);
+}
+
 try {
+  await loadTabsListPreference();
   await trackPopupFocus();
   await refresh();
   const activeTab = state?.tabs.find((tab) => tab.tabId === state.activeTabId);
