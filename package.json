@@ -1,0 +1,17 @@
+{
+  "name": "focus-duck",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-only, focus-aware Chrome tab audio mixer",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/infra/background.js && node --check src/infra/offscreen.js && node --check src/infra/popup.js && node --check src/infra/audio-mixer.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

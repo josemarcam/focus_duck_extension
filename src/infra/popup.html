@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Focus Duck</title>
+    <link rel="icon" type="image/png" href="icons/icon32.png">
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img class="logo" src="ducklogo.png" alt="" aria-hidden="true"><div><h1>Focus Duck</h1><p>Give your focus the floor.</p></div></div>
+      <button id="settings-toggle" class="icon-button" type="button" aria-expanded="false" aria-controls="settings" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+    </header>
+    <main>
+      <section id="settings" class="settings" aria-label="Ducking settings" hidden>
+        <h2 class="settings-title">Settings</h2>
+        <label class="toggle"><input id="enabled" type="checkbox"><span>Ducking</span></label>
+        <div class="setting-heading"><label for="duck-level">Background volume</label><output id="duck-value" for="duck-level">20%</output></div>
+        <input id="duck-level" type="range" min="0" max="100" value="20">
+        <div class="timing">
+          <label>Fade down <select id="attack"><option value="60">60 ms</option><option value="120">120 ms</option><option value="250">250 ms</option><option value="500">500 ms</option></select></label>
+          <label>Fade back <select id="release"><option value="150">150 ms</option><option value="350">350 ms</option><option value="700">700 ms</option><option value="1200">1200 ms</option></select></label>
+        </div>
+      </section>
+      <div id="error" role="alert" hidden></div>
+      <div class="list-heading">
+        <h2><button id="tabs-toggle" class="list-toggle" type="button" aria-expanded="true" aria-controls="tab-list">Your tabs
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h2>
+        <span id="count">0 managed</span>
+      </div>
+      <div id="tab-list">
+        <div id="tabs" aria-label="Tab audio controls"></div>
+        <p id="empty" hidden>No tabs available.</p>
+      </div>
+    </main>
+    <section class="player" aria-labelledby="player-heading">
+      <h2 id="player-heading">Focused tab</h2>
+      <div id="player-tab"></div>
+      <p id="player-empty">No focused tab.</p>
+    </section>
+    <footer><div class="endorsement">Focus Duck <span class="by">by SmokyDev</span></div></footer>
+    <template id="tab-template">
+      <article class="tab">
+        <button class="open-tab" type="button"></button>
+        <div class="tab-heading">
+          <span class="activity" aria-hidden="true"></span>
+          <div class="tab-copy"><h3></h3><p class="status"></p></div>
+          <button class="capture" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10v4m4-7v10m4-13v16m4-13v10"/>
+              <path class="capture-start" d="M19 9v6m-3-3h6"/>
+              <path class="capture-stop" d="m17 9 5 6m0-6-5 6" hidden/>
+            </svg>
+          </button>
+          <button class="mute" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4z"/>
+              <path class="sound-waves" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>
+              <path class="mute-slash" d="m16 9 5 6m0-6-5 6" hidden/>
+            </svg>
+          </button>
+          <button class="pin" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 3 21 8 18 9 15 13 15 17 7 9 11 9 15 6z"/>
+              <path d="m9 15-6 6"/>
+            </svg>
+          </button>
+        </div>
+        <div class="volume-row"><input class="volume" type="range" min="0" max="100"><output class="volume-value"></output></div>
+      </article>
+    </template>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Focus Duck",
+  "version": "1.0.0",
+  "description": "Mix tab volumes and gently duck background audio while your focused tab plays sound.",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "src/infra/icons/icon16.png",
+    "32": "src/infra/icons/icon32.png",
+    "48": "src/infra/icons/icon48.png",
+    "128": "src/infra/icons/icon128.png"
+  },
+  "permissions": ["activeTab", "tabs", "tabCapture", "offscreen", "storage"],
+  "background": {
+    "service_worker": "src/infra/background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Focus Duck - manage this tab's audio",
+    "default_popup": "src/infra/popup.html",
+    "default_icon": {
+      "16": "src/infra/icons/icon16.png",
+      "32": "src/infra/icons/icon32.png",
+      "48": "src/infra/icons/icon48.png",
+      "128": "src/infra/icons/icon128.png"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}
